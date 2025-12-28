@@ -1,0 +1,341 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Alibaba Moon - Search</title>
+    <link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    
+    <style>
+        /* --- THEME --- */
+        :root { --primary: #7F5AF0; --bg: #f2f4f8; --text: #2d3436; --card-bg: #ffffff; }
+        
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Poppins', sans-serif; -webkit-tap-highlight-color: transparent; }
+        body { background: var(--bg); color: var(--text); overflow-x: hidden; min-height: 100vh; padding-bottom: 160px; }
+
+        /* HEADER */
+        header { 
+            display: flex; justify-content: space-between; align-items: center; 
+            padding: 10px 20px; height: 70px; background: var(--card-bg); 
+            position: sticky; top: 0; z-index: 100; 
+            box-shadow: 0 4px 20px rgba(0,0,0,0.04);
+            border-bottom-left-radius: 20px; border-bottom-right-radius: 20px;
+        }
+        .logo-area { display: flex; align-items: center; gap: 10px; cursor: pointer; padding: 5px; }
+        .logo-area i { font-size: 28px; color: var(--primary); }
+        .logo-text { font-weight: 700; font-size: 18px; color: #333; letter-spacing: -0.5px; }
+
+        /* SIDE MENU */
+        .side-menu { position: fixed; top: 0; left: 0; width: 280px; height: 100%; background: #fff; z-index: 2001; transform: translateX(-100%); transition: 0.3s; box-shadow: 2px 0 15px rgba(0,0,0,0.1); display: flex; flex-direction: column; }
+        .side-menu.open { transform: translateX(0); }
+        .menu-overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); z-index: 2000; opacity: 0; visibility: hidden; transition: 0.3s; }
+        .menu-overlay.open { opacity: 1; visibility: visible; }
+        .menu-header { padding: 30px 20px; background: var(--primary); color: #fff; font-size: 22px; font-weight: 700; display: flex; align-items: center; gap: 10px; }
+        .menu-list { list-style: none; padding: 10px 0; }
+        .menu-item { display: flex; align-items: center; gap: 15px; padding: 15px 25px; font-size: 15px; color: #333; text-decoration: none; font-weight: 500; border-bottom: 1px solid #f9f9f9; transition: 0.2s; }
+        .menu-item:hover { background: #f4f0ff; color: var(--primary); padding-left: 30px; }
+
+        /* --- UPDATED SEARCH BAR (Exact Match) --- */
+        .search-area { padding: 20px; position: sticky; top: 70px; z-index: 90; background: var(--bg); }
+        .search-box { 
+            background: var(--card-bg); border-radius: 15px; display: flex; align-items: center; 
+            padding: 0 15px; height: 55px; box-shadow: 0 5px 15px rgba(0,0,0,0.03);
+            border: 1px solid transparent; transition: 0.3s;
+        }
+        .search-box:focus-within { border-color: var(--primary); box-shadow: 0 5px 20px rgba(127, 90, 240, 0.15); }
+        .search-box input { flex: 1; background: transparent; border: none; outline: none; margin-left: 10px; font-size: 15px; color: #333; }
+        .search-btn { background: var(--primary); color: #fff; border: none; width: 40px; height: 40px; border-radius: 12px; cursor: pointer; display: flex; align-items: center; justify-content: center; transition: 0.2s; box-shadow: 0 4px 10px rgba(127, 90, 240, 0.3); }
+        .search-btn:active { transform: scale(0.9); }
+
+        /* RESULTS GRID */
+        .container { padding: 0 20px; }
+        .status-msg { margin-bottom: 15px; font-size: 14px; font-weight: 600; color: #666; }
+        .grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 15px; }
+        
+        .card {
+            background: var(--card-bg); border-radius: 18px; overflow: hidden;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.03); cursor: pointer; transition: 0.2s;
+            display: flex; flex-direction: column; border: 2px solid transparent; position: relative;
+        }
+        .card:active { transform: scale(0.96); }
+        .card.playing { border-color: var(--primary); background: #fdfdff; box-shadow: 0 0 15px rgba(127, 90, 240, 0.2); }
+
+        .card-img {
+            height: 120px; background: #eee; display: flex; align-items: center; justify-content: center;
+            color: #ccc; font-size: 40px; transition: 0.3s;
+        }
+        .card.playing .card-img { background: rgba(127, 90, 240, 0.1); color: var(--primary); }
+
+        .card-body { padding: 12px; }
+        .song-title { font-size: 13px; font-weight: 700; color: #333; margin-bottom: 4px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+        .song-artist { font-size: 11px; color: #888; }
+
+        /* --- UPDATED PLAYER (With Progress Bar) --- */
+        .music-player {
+            position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%) translateY(150%);
+            width: 90%; max-width: 450px;
+            background: rgba(22, 22, 22, 0.95); backdrop-filter: blur(20px);
+            border-radius: 25px; padding: 15px 20px; z-index: 1000;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.4); border: 1px solid rgba(255,255,255,0.1);
+            transition: transform 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            display: flex; flex-direction: column; gap: 12px;
+        }
+        .music-player.visible { transform: translateX(-50%) translateY(0); }
+        
+        .player-top { display: flex; align-items: center; justify-content: space-between; gap: 15px; }
+        
+        .player-icon { 
+            width: 45px; height: 45px; background: var(--primary); border-radius: 12px; 
+            display: flex; align-items: center; justify-content: center; color: #fff; font-size: 24px;
+            box-shadow: 0 4px 10px rgba(127, 90, 240, 0.3);
+        }
+        
+        .player-info { flex: 1; overflow: hidden; }
+        .p-title { font-size: 14px; font-weight: 700; color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .p-status { font-size: 11px; color: #aaa; margin-top: 2px; }
+        
+        .play-btn { 
+            width: 40px; height: 40px; background: #fff; border-radius: 50%; 
+            display: flex; align-items: center; justify-content: center; 
+            color: #000; font-size: 24px; cursor: pointer; box-shadow: 0 0 15px rgba(255,255,255,0.2);
+        }
+
+        /* PROGRESS BAR STYLE */
+        .progress-area { width: 100%; cursor: pointer; padding: 5px 0; }
+        .progress-bg { width: 100%; height: 4px; background: rgba(255,255,255,0.2); border-radius: 10px; position: relative; }
+        .progress-fill { height: 100%; background: var(--primary); width: 0%; border-radius: 10px; position: relative; }
+        .progress-fill::after { 
+            content: ''; position: absolute; right: -4px; top: -3px; 
+            width: 10px; height: 10px; background: #fff; border-radius: 50%; 
+            box-shadow: 0 0 10px rgba(0,0,0,0.5); 
+        }
+
+        @media(min-width: 768px) { body { max-width: 480px; margin: 0 auto; border: 1px solid #e1e1e1; } .grid { grid-template-columns: repeat(3, 1fr); } }
+    </style>
+</head>
+<body>
+
+    <div class="menu-overlay" onclick="toggleMenu()"></div>
+    <div class="side-menu" id="sideMenu">
+        <div class="menu-header"><i class="material-icons">album</i> Alibaba Moon</div>
+        <div class="menu-list">
+            <a href="https://alibabamoon.github.io" class="menu-item"><i class="material-icons">home</i> Home</a>
+            <a href="https://alibabamoon.github.io/Versions" class="menu-item"><i class="material-icons">history</i> Versions</a>
+            <a href="https://alibabamoon.github.io/Upload" class="menu-item"><i class="material-icons">cloud_upload</i> Upload</a>
+            <a href="https://alibabamoon.github.io/Edit_Request" class="menu-item"><i class="material-icons">edit</i> Edit Request</a>
+            <a href="https://alibabamoon.github.io/Report" class="menu-item"><i class="material-icons">flag</i> Report</a>
+            <a href="https://alibabamoon.github.io/Newsfeed" class="menu-item"><i class="material-icons">feed</i> Newsfeed</a>
+            <a href="https://alibabamoon.github.io/Help" class="menu-item"><i class="material-icons">help_outline</i> Help</a>
+        </div>
+    </div>
+
+    <header>
+        <div class="logo-area" onclick="toggleMenu()">
+            <i class="material-icons" id="menuIcon">menu</i>
+            <span class="logo-text">Global Search</span>
+        </div>
+        <a href="https://alibabamoon.github.io" style="color:var(--primary); font-weight:600; text-decoration:none; font-size:13px;">
+            Exit <i class="material-icons" style="vertical-align:middle; font-size:16px;">logout</i>
+        </a>
+    </header>
+
+    <div class="search-area">
+        <div class="search-box">
+            <i class="material-icons" style="color:#aaa; margin-left:15px;">search</i>
+            <input type="text" id="searchInput" placeholder="Search Global Music..." onkeypress="handleEnter(event)">
+            <button class="search-btn" onclick="searchMusic()">
+                <i class="material-icons" style="font-size:20px;">arrow_forward</i>
+            </button>
+        </div>
+  </div>
+      <div class="container">
+        <div id="statusMsg" class="status-msg">Trending on Archive</div>
+        <div id="loader" style="text-align:center; padding:40px; display:none; color:var(--primary);">
+            <i class="fas fa-circle-notch fa-spin fa-2x"></i><br><br>Searching Database...
+        </div>
+        <div id="results" class="grid"></div>
+    </div>
+
+    <div class="music-player" id="playerBar">
+        <div class="player-top">
+            <div class="player-icon"><i class="material-icons">music_note</i></div>
+            <div class="player-info">
+                <div class="p-title" id="npTitle">Select a song</div>
+                <div class="p-status" id="npStatus">Internet Archive</div>
+            </div>
+            <div class="play-btn" onclick="togglePlay()">
+                <i class="material-icons" id="playIcon">play_arrow</i>
+            </div>
+        </div>
+        
+        <div class="progress-area" id="progArea">
+            <div class="progress-bg">
+                <div class="progress-fill" id="progFill"></div>
+            </div>
+        </div>
+        
+        <audio id="audioPlayer" preload="auto"></audio>
+    </div>
+
+    <script>
+        // MENU
+        function toggleMenu() {
+            document.getElementById('sideMenu').classList.toggle('open');
+            document.querySelector('.menu-overlay').classList.toggle('open');
+            const icon = document.getElementById('menuIcon');
+            icon.innerText = document.getElementById('sideMenu').classList.contains('open') ? "close" : "menu";
+        }
+
+        function handleEnter(e) { if (e.key === 'Enter') searchMusic(); }
+
+        // SEARCH
+        async function searchMusic() {
+            const query = document.getElementById('searchInput').value;
+            const resultsDiv = document.getElementById('results');
+            const loader = document.getElementById('loader');
+            const statusMsg = document.getElementById('statusMsg');
+
+            if(!query) return;
+
+            resultsDiv.innerHTML = '';
+            loader.style.display = 'block';
+            statusMsg.style.display = 'none';
+
+            // Archive.org API
+            const apiUrl = `https://archive.org/advancedsearch.php?q=title:(${query}) AND mediatype:(audio) AND format:(VBR MP3)&fl[]=identifier&fl[]=title&fl[]=creator&fl[]=downloads&sort[]=downloads desc&output=json&rows=20`;
+
+            try {
+                const response = await fetch(apiUrl);
+                const data = await response.json();
+                const items = data.response.docs;
+
+                loader.style.display = 'none';
+                statusMsg.style.display = 'block';
+
+                if(items.length === 0) {
+                    statusMsg.innerText = 'No results found.';
+                    return;
+                }
+
+                statusMsg.innerText = `Found ${items.length} songs`;
+
+                items.forEach(item => {
+                    const card = document.createElement('div');
+                    card.className = 'card';
+                    card.id = `card-${item.identifier}`;
+                    
+                    const title = item.title;
+                    const artist = item.creator ? (Array.isArray(item.creator) ? item.creator[0] : item.creator) : 'Unknown Artist';
+
+                    card.innerHTML = `
+                        <div class="card-img">
+                            <i class="material-icons">album</i>
+                        </div>
+                        <div class="card-body">
+                            <div class="song-title">${title}</div>
+                            <div class="song-artist">${artist}</div>
+                        </div>
+                    `;
+
+                    card.onclick = () => playSong(item.identifier, title, `card-${item.identifier}`);
+                    resultsDiv.appendChild(card);
+                });
+
+            } catch (error) {
+                loader.style.display = 'none';
+                statusMsg.innerText = 'Server Error. Try again.';
+            }
+        }
+
+        // PLAYER LOGIC
+        const audio = document.getElementById('audioPlayer');
+        const playerBar = document.getElementById('playerBar');
+        const npTitle = document.getElementById('npTitle');
+        const npStatus = document.getElementById('npStatus');
+        const playIcon = document.getElementById('playIcon');
+        const progFill = document.getElementById('progFill');
+        const progArea = document.getElementById('progArea');
+
+        async function playSong(identifier, title, cardId) {
+            // UI Update
+            npTitle.innerText = "Loading Audio...";
+            npStatus.innerText = "Buffering...";
+            playerBar.classList.add('visible');
+            playIcon.innerText = "hourglass_empty";
+
+            // Highlight Card
+            document.querySelectorAll('.card').forEach(c => c.classList.remove('playing'));
+            const activeCard = document.getElementById(cardId);
+            if(activeCard) activeCard.classList.add('playing');
+
+            // Fetch MP3 Metadata
+            const metadataUrl = `https://archive.org/metadata/${identifier}`;
+            
+            try {
+                const response = await fetch(metadataUrl);
+                const data = await response.json();
+                const mp3File = data.files.find(file => file.format === 'VBR MP3' || file.format === 'MP3');
+                
+                if(mp3File) {
+                    const streamUrl = `https://archive.org/download/${identifier}/${mp3File.name}`;
+                    audio.src = streamUrl;
+                    npTitle.innerText = title;
+                    npStatus.innerText = "Playing Now";
+                    
+                    audio.play().then(() => {
+                        playIcon.innerText = "pause";
+                    }).catch(e => {
+                        console.log(e);
+                        playIcon.innerText = "play_arrow";
+                    });
+
+                } else {
+                    alert('Audio file not available.');
+                    npTitle.innerText = "Error";
+                    playIcon.innerText = "error";
+                }
+
+            } catch (error) { console.error(error); }
+        }
+
+        function togglePlay() {
+            if(audio.paused) {
+                audio.play();
+                playIcon.innerText = "pause";
+                npStatus.innerText = "Playing";
+            } else {
+                audio.pause();
+                playIcon.innerText = "play_arrow";
+                npStatus.innerText = "Paused";
+            }
+        }
+
+        // PROGRESS BAR LOGIC
+        audio.addEventListener('timeupdate', () => {
+            if(audio.duration) {
+                let percent = (audio.currentTime / audio.duration) * 100;
+                progFill.style.width = `${percent}%`;
+            }
+        });
+
+        progArea.addEventListener('click', (e) => {
+            let width = progArea.clientWidth;
+            let clickX = e.offsetX;
+            let duration = audio.duration;
+            
+            if(duration) {
+                audio.currentTime = (clickX / width) * duration;
+            }
+        });
+
+        audio.addEventListener('ended', () => {
+            playIcon.innerText = "play_arrow";
+            npStatus.innerText = "Finished";
+            progFill.style.width = "0%";
+        });
+    </script>
+
+</body>
+</html>
